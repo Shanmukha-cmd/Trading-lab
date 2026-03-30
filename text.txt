@@ -1,11 +1,63 @@
-# 💹 Virtual Trading Lab
+import streamlit as st
+import yfinance as yf
+import pandas as pd
 
-A simple stock market simulator built using Streamlit.
+st.set_page_config(page_title="Trading Lab", layout="wide")
 
-## Features
-- Virtual balance (₹1,00,000)
-- Buy & Sell stocks
-- Live stock data using Yahoo Finance
-- Portfolio tracking
+# Initialize session state
+if "balance" not in st.session_state:
+    st.session_state.balance = 100000
+    st.session_state.portfolio = {}
+    st.session_state.history = []
 
-## Run Locally
+st.title("💹 Virtual Trading Lab")
+
+# Sidebar
+st.sidebar.header("User Info")
+st.sidebar.write(f"💰 Balance: ₹{st.session_state.balance}")
+
+# Select stock
+stock_symbol = st.text_input("Enter Stock Symbol (e.g., RELIANCE.NS, TATAMOTORS.NS)", "RELIANCE.NS")
+
+data = yf.download(stock_symbol, period="1d", interval="1m")
+
+if not data.empty:
+    current_price = data["Close"].iloc[-1]
+
+    st.subheader(f"{stock_symbol} Price: ₹{round(current_price,2)}")
+    st.line_chart(data["Close"])
+
+    # Buy/Sell
+    col1, col2 = st.columns(2)
+
+    quantity = st.number_input("Quantity", min_value=1, value=1)
+
+    with col1:
+        if st.button("BUY"):
+            cost = current_price * quantity
+            if st.session_state.balance >= cost:
+                st.session_state.balance -= cost
+                st.session_state.portfolio[stock_symbol] = st.session_state.portfolio.get(stock_symbol, 0) + quantity
+                st.session_state.history.append(f"Bought {quantity} shares of {stock_symbol} at {current_price}")
+                st.success("Buy Order Executed")
+            else:
+                st.error("Not enough balance")
+
+    with col2:
+        if st.button("SELL"):
+            if st.session_state.portfolio.get(stock_symbol, 0) >= quantity:
+                st.session_state.balance += current_price * quantity
+                st.session_state.portfolio[stock_symbol] -= quantity
+                st.session_state.history.append(f"Sold {quantity} shares of {stock_symbol} at {current_price}")
+                st.success("Sell Order Executed")
+            else:
+                st.error("Not enough shares")
+
+# Portfolio
+st.subheader("📊 Portfolio")
+st.write(st.session_state.portfolio)
+
+# Trade History
+st.subheader("📜 Trade History")
+for trade in st.session_state.history[::-1]:
+    st.write(trade)
