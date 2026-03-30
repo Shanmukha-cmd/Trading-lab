@@ -1,0 +1,11 @@
+# 💹 Virtual Trading Lab
+
+A simple stock market simulator built using Streamlit.
+
+## Features
+- Virtual balance (₹1,00,000)
+- Buy & Sell stocks
+- Live stock data using Yahoo Finance
+- Portfolio tracking
+
+## Run Locally
